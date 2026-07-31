@@ -83,6 +83,18 @@ const CAUSAL_LINKS: CausalLink[] = [
     reason: 'the HAL never registered, so the link was never established',
   },
   {
+    cause: 'automotive-hal-missing',
+    effect: 'java-crash',
+    windowMs: 120_000,
+    reason: 'the Java service threw when its HAL never appeared',
+  },
+  {
+    cause: 'hal-service-timeout',
+    effect: 'java-crash',
+    windowMs: 120_000,
+    reason: 'the caller gave up waiting for the service and threw',
+  },
+  {
     cause: 'car-power-state',
     effect: 'am-kill',
     windowMs: 60_000,
@@ -133,16 +145,37 @@ const CAUSAL_LINKS: CausalLink[] = [
     reason: 'a denial can block the HAL from registering with the service manager',
   },
   {
+    cause: 'selinux-denial',
+    effect: 'critical-process-failure',
+    windowMs: 60_000,
+    reason: 'the denied operation is what keeps killing the service',
+  },
+  {
+    cause: 'init-service-exit',
+    effect: 'critical-process-failure',
+    windowMs: 60_000,
+    reason: 'the repeated exits are what init eventually gives up on',
+  },
+  // Boot-loop windows are wide on purpose: a loop spans every failed attempt,
+  // and the cause sits in the first one while the finding is anchored at the
+  // last. Minutes, not seconds.
+  {
     cause: 'critical-process-failure',
     effect: 'boot-loop',
-    windowMs: 300_000,
+    windowMs: 900_000,
     reason: 'init reboots the device when a critical process keeps failing',
   },
   {
     cause: 'java-crash',
     effect: 'boot-loop',
-    windowMs: 300_000,
+    windowMs: 900_000,
     reason: 'a crash during startup restarts the boot sequence',
+  },
+  {
+    cause: 'automotive-hal-missing',
+    effect: 'boot-loop',
+    windowMs: 900_000,
+    reason: 'the system cannot finish booting without its automotive HAL',
   },
 
   // --- Memory pressure -----------------------------------------------------
@@ -173,6 +206,14 @@ const CAUSAL_LINKS: CausalLink[] = [
     windowMs: 10_000,
     samePid: true,
     reason: 'an unhandled OutOfMemoryError kills the process',
+  },
+  {
+    cause: 'gc-thrash',
+    effect: 'lmk-kill',
+    windowMs: 120_000,
+    // Deliberately not samePid: the process that leaks is rarely the process
+    // that gets reclaimed. lmkd kills the cheapest victim, not the culprit.
+    reason: 'one process consuming memory forces lmkd to reclaim from another',
   },
   {
     cause: 'lmk-kill',

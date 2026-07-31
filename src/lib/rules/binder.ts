@@ -126,7 +126,11 @@ const hidlTimeout = patternRule({
   severity: 'high',
   category: 'ipc',
   confidence: 0.9,
-  pattern: /Waited (?:one second|(\d+)\s*m?s) for (\S+)/i,
+  // The target must look like a fully-qualified interface name (three or more
+  // dot-separated segments). Without that this also matches an ANR reason line
+  // — "Waited 5001ms for MotionEvent" — and reports an input timeout as a
+  // missing HAL, which sends the reader to entirely the wrong subsystem.
+  pattern: /Waited (?:one second|(\d+)\s*m?s) for (\S*\w+(?:\.\w+){2,}\S*)/i,
   groupKey: (m) => m[2],
   summary: (m) =>
     `Something is blocked waiting for the HAL interface ${m[2]} to register`,

@@ -21,7 +21,16 @@ const ROOT_ELIGIBLE: Severity[] = ['critical', 'high', 'medium']
 /** Each downstream effect this finding explains adds this much. */
 const EFFECT_BONUS = 0.4
 /** Multiplier applied when something else already explains this finding. */
-const EXPLAINED_PENALTY = 0.45
+const EXPLAINED_PENALTY = 0.35
+/**
+ * Multiplier for a finding nothing else explains.
+ *
+ * Without this, raw severity wins: an SELinux denial (medium) that caused a
+ * cascade of critical failures sorts below the critical failures it caused.
+ * That is precisely the ordering this tool exists to correct, so being a root
+ * is scored as the property it is — the panel promises "root causes first".
+ */
+const ROOT_BONUS = 1.5
 
 /**
  * Score and sort findings in place, marking roots.
@@ -46,7 +55,9 @@ export function rank(findings: Finding[]): Finding[] {
     // dominating a rare critical one.
     const volume = 1 + Math.log10(Math.max(1, finding.occurrences)) * 0.1
 
-    finding.score = base * explains * explained * volume
+    const root = finding.isRoot ? ROOT_BONUS : 1
+
+    finding.score = base * explains * explained * root * volume
   }
 
   return findings.sort((a, b) => {

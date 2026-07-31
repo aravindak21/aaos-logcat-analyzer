@@ -120,7 +120,11 @@ export const bootLoopRule: Rule = {
         severity: 'critical',
         category: 'boot',
         confidence: 0.85,
-        ts: starts[0].ts,
+        // Anchored at the LAST boot, not the first. A boot loop is caused by
+        // whatever failed during the preceding attempts, and a finding stamped
+        // at the very first boot marker can never have a cause that precedes
+        // it — which would leave every boot loop looking self-inflicted.
+        ts: starts[starts.length - 1].ts,
         summary:
           `${starts.length} separate boot sequences appear in this log` +
           (spanMs ? ` within ${(spanMs / 1000).toFixed(0)} seconds` : ''),
