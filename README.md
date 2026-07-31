@@ -56,13 +56,43 @@ line reports: GC thrash and boot-loop detection.
 Analysis runs in a Web Worker; the log view is virtualised, so only the visible window is
 mounted regardless of log size.
 
+## The AI layer
+
+Optional, off by default, and **bring-your-own-key** — the deployed tool costs its
+owner nothing no matter how much traffic it gets.
+
+Claude never sees your log. It receives only the extract in
+`src/lib/ai/payload.ts`: the ranked findings, the causal edges, and a bounded sample of
+**redacted** evidence lines prefixed with their line numbers so it can cite `L23:`. Log
+content that matched no rule never leaves the browser. That boundary is one module and
+it has tests.
+
+The key goes browser → `api.anthropic.com` and nowhere else. A "what will be sent"
+preview shows the literal JSON before you click.
+
 ## Development
 
 ```bash
 npm install
 npm run dev      # http://localhost:5176
-npm test         # 59 tests
+npm test         # 79 tests
 npm run build
+```
+
+To skip retyping your key while developing, export it before starting the dev server:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-... npm run dev
+```
+
+`vite.config.ts` reads that (Node has `process.env`; browsers don't) and substitutes it
+into the app — **only for `vite dev`**. Vite's `define` is a build-time text
+substitution, so doing the same on `vite build` would bake the key into the public JS
+bundle where any visitor could read it in devtools. In a production build the value is
+always `''`. Verify it yourself:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-canary npm run build && grep -r "sk-ant-canary" dist/ ; echo "exit $? (1 = clean)"
 ```
 
 Node 20.19+ is preferred. On Node 20.18 the rolldown native binding is skipped by npm's engine
@@ -76,8 +106,9 @@ labelled as synthetic everywhere they appear. They are not captures from a real 
 
 ## Status and limitations
 
-- **No AI in the loop.** Every finding traces to a named rule and the lines that triggered it.
-  An AI narrative layer is planned as a later addition on top of the extracted clusters.
+- **The findings are AI-free.** Every one traces to a named rule and the lines that
+  triggered it, and the whole analysis runs with no key and no network. The AI narrative
+  is an optional layer *on top* of that output, never a replacement for it.
 - Correlation is a heuristic. Findings say "likely caused by", never "caused by".
 - The `PROPERTY_NAMES` table in `src/lib/rules/vehicleProperty.ts` is best-effort and should be
   checked against `VehicleProperty.aidl` for your target AOSP version. Unknown IDs still decode

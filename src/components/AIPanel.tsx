@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AnalysisResult } from '../lib/analyze'
-import { loadApiKey, saveApiKey } from '../lib/ai/keyStore'
+import { devApiKey, loadApiKey, saveApiKey } from '../lib/ai/keyStore'
 import type { NarrativeUsage } from '../lib/ai/client'
 import { MODEL_ID } from '../lib/ai/prompt'
 import { buildAiPayload, previewPayload, serializedSize } from '../lib/ai/payload'
@@ -115,6 +115,13 @@ export function AIPanel({ result }: AIPanelProps) {
                 </button>
               )}
             </div>
+
+            {apiKey && apiKey === devApiKey() && (
+              <p className="ai-devkey">
+                Using <code>ANTHROPIC_API_KEY</code> from your shell — dev server only.
+                Production builds never embed it; deployed visitors bring their own.
+              </p>
+            )}
 
             <details className="ai-preview">
               <summary>

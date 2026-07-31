@@ -1114,6 +1114,16 @@ body::after {
   box-shadow: var(--glow-soft);
 }
 
+.ai-devkey {
+  margin: -4px 0 12px;
+  color: var(--amber);
+  font-size: 11.5px;
+}
+
+.ai-devkey code {
+  color: var(--amber);
+}
+
 .ai-preview summary {
   cursor: pointer;
   color: var(--text-faint);
