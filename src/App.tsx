@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DropZone } from './components/DropZone'
 import { FindingCard } from './components/FindingCard'
 import { LogViewer } from './components/LogViewer'
+import { AIPanel } from './components/AIPanel'
 import { StatsBar } from './components/StatsBar'
 import { Timeline } from './components/Timeline'
 import { Verdict } from './components/Verdict'
@@ -243,13 +244,16 @@ export default function App() {
               onRedactChange={setRedact}
             />
           </div>
+
+          <AIPanel result={result} />
         </>
       )}
 
       <footer className="footer">
         <span>
-          Search Log — deterministic logcat analysis for Android Automotive. No AI in the
-          loop: every finding traces to a rule and the lines that triggered it.
+          Search Log — deterministic logcat analysis for Android Automotive. Every
+          finding traces to a rule and the lines that triggered it; the optional AI
+          narrative sees only the redacted findings, never your log.
         </span>
         <span>Built by Aravind Kumar</span>
       </footer>

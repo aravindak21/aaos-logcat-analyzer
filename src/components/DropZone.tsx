@@ -74,8 +74,8 @@ export function DropZone({ onLoad, onError }: DropZoneProps) {
           pulled out automatically.
         </p>
         <p className="privacy">
-          Parsing runs entirely in your browser. Nothing is uploaded, and there is no
-          server to upload it to.
+          Parsing runs entirely in your browser — there is no server to upload to. The
+          optional AI narrative sends only redacted findings, only when you ask.
         </p>
         <input
           ref={inputRef}
