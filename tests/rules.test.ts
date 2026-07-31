@@ -52,6 +52,13 @@ describe('crash rules', () => {
     expect(native.summary).toContain('libvhal_impl.so')
     expect(native.summary).toContain('null vehicle property store')
   })
+
+  it('keeps a C++ symbol whole in the backtrace frame', () => {
+    // `VehiclePropertyStore::readValue(int)+72` contains its own parentheses;
+    // a lazy match truncates it mid-signature.
+    const [native] = byRule(findings, 'native-crash')
+    expect(native.summary).toContain('VehiclePropertyStore::readValue(int)+72')
+  })
 })
 
 describe('ANR rule', () => {
@@ -134,6 +141,22 @@ describe('binder, memory and security rules', () => {
     expect(kill).toBeDefined()
     expect(kill.summary).toContain('com.android.car.media')
     expect(kill.summary).toContain('adj 900')
+  })
+
+  it('attributes a kill to the victim, not to the process that logged it', () => {
+    // ActivityManager (system_server) writes the line; the finding is about
+    // the process it killed. Naming the logger sends the reader to the wrong
+    // process entirely.
+    const [kill] = byRule(findings, 'am-kill')
+    expect(kill.process).toBe('com.android.car.media')
+
+    const lmk = byRule(
+      findingsFor(
+        "06-11 08:39:12.345  712  712 I lowmemorykiller: Kill 'com.foo.bar' (3011), uid 10058, adj 700, to free 184320kB",
+      ),
+      'lmk-kill',
+    )
+    expect(lmk[0].process).toBe('com.foo.bar')
   })
 
   it('detects dropped frames', () => {

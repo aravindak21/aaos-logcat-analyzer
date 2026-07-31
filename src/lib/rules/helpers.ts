@@ -37,6 +37,13 @@ export interface PatternRuleSpec {
   groupKey?: (m: RegExpExecArray, entry: LogEntry) => string
   /** One-line description built from the match. */
   summary: (m: RegExpExecArray, entry: LogEntry, ctx: RuleContext) => string
+  /**
+   * The process the finding is *about*, when that differs from the process
+   * that logged the line. ActivityManager logs a kill, but the finding
+   * concerns the process it killed — attributing it to system_server sends
+   * the reader to the wrong place entirely.
+   */
+  subject?: (m: RegExpExecArray, entry: LogEntry, ctx: RuleContext) => string
   explanation: string
   nextSteps: string[]
   docsUrl?: string
@@ -95,7 +102,11 @@ export function patternRule(spec: PatternRuleSpec): Rule {
             confidence: spec.confidence,
             ts: entry.ts,
             pid: entry.pid ?? undefined,
-            process: entry.pid !== null ? ctx.processName(entry.pid) : undefined,
+            process: spec.subject
+              ? spec.subject(m, entry, ctx)
+              : entry.pid !== null
+                ? ctx.processName(entry.pid)
+                : undefined,
             summary: spec.summary(m, entry, ctx),
             explanation: spec.explanation,
             nextSteps: spec.nextSteps,

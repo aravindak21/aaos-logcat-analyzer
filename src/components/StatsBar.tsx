@@ -55,9 +55,7 @@ export function StatsBar({ parsed, findingCount, rootCount, elapsedMs }: StatsBa
       <div className="stat">
         <span className="label">Findings</span>
         <span className="value">{findingCount}</span>
-        <span className="sub">
-          {rootCount} root {rootCount === 1 ? 'cause' : 'causes'}
-        </span>
+        <span className="sub">{rootCount} to fix</span>
       </div>
 
       <div className="stat">

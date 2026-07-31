@@ -19,6 +19,8 @@ const lmkKill = patternRule({
   pattern:
     /Kill\s+'([^']+)'\s*\((\d+)\)(?:,\s*uid\s+(\d+))?(?:,\s*adj\s+(-?\d+))?(?:.*?to free (\d+)\s*kB)?/,
   groupKey: (m) => m[1],
+  // lmkd logs the kill; the finding is about its victim.
+  subject: (m) => m[1],
   summary: (m) =>
     `${m[1]} (pid ${m[2]}) was killed by lmkd` +
     (m[4] ? ` at oom_adj ${m[4]}` : '') +
@@ -45,6 +47,8 @@ const amKill = patternRule({
   tag: /ActivityManager/,
   pattern: /Killing\s+(\d+):(\S+?)\/\S*\s*\(adj\s+(-?\d+)\)(?::\s*(.*))?/,
   groupKey: (m) => m[2],
+  // ActivityManager logs the kill; the finding is about its victim.
+  subject: (m) => m[2],
   summary: (m) =>
     `ActivityManager killed ${m[2]} (pid ${m[1]}, adj ${m[3]})` +
     (m[4] ? ` — ${m[4]}` : ''),

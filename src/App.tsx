@@ -4,6 +4,7 @@ import { FindingCard } from './components/FindingCard'
 import { LogViewer } from './components/LogViewer'
 import { StatsBar } from './components/StatsBar'
 import { Timeline } from './components/Timeline'
+import { Verdict } from './components/Verdict'
 import { downloadText, toJson, toMarkdown } from './lib/export'
 import { countSensitiveLines } from './lib/redact'
 import type { AnalysisResult } from './lib/analyze'
@@ -134,20 +135,25 @@ export default function App() {
 
       {status === 'done' && result && (
         <>
+          {/* The answer first; the measurements below it are supporting detail. */}
+          <Verdict
+            result={result}
+            redact={redact}
+            onSelect={(finding) => {
+              setExpandedId(finding.id)
+              if (finding.evidence[0]) setHighlightIndex(finding.evidence[0].lineIndex)
+              document
+                .querySelector('.results-grid')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          />
+
           <StatsBar
             parsed={result.parsed}
             findingCount={result.findings.length}
             rootCount={rootCount}
             elapsedMs={result.elapsedMs}
           />
-
-          {result.parsed.format === 'unknown' && (
-            <div className="notice">
-              No logcat format was recognised, so every line is shown as plain text and
-              no rules could run. If this is logcat output, capture it with{' '}
-              <code>adb logcat -v threadtime</code>.
-            </div>
-          )}
 
           {sensitiveCount > 0 && redact && (
             <div className="notice">

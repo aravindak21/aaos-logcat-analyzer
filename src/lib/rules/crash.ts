@@ -171,8 +171,14 @@ const RE_SIGNAL =
   /^signal\s+(\d+)\s+\((\w+)\)(?:,\s*code\s+-?\d+\s+\(([\w_]+)\))?(?:,\s*fault addr\s+(\S+))?/
 const RE_TOMBSTONE_PID = /^pid:\s*(\d+),\s*tid:\s*(\d+),\s*name:\s*(\S+)\s*>>>\s*(\S+)\s*<<</
 const RE_ABORT_MESSAGE = /^Abort message:\s*'?(.*?)'?$/
-/** `#00 pc 000000000004e3c8  /apex/.../libc.so (abort+164)` */
-const RE_BACKTRACE_FRAME = /^\s*#(\d+)\s+pc\s+[0-9a-f]+\s+(\S+)(?:\s+\(([^)]*)\))?/
+/**
+ * `#00 pc 000000000004e3c8  /apex/.../libc.so (abort+164)`
+ *
+ * The symbol group is greedy to the final `)`. C++ symbols contain their own
+ * parentheses — `VehiclePropertyStore::readValue(int)+72` — and a lazy match
+ * truncates mid-signature, producing visibly unbalanced output.
+ */
+const RE_BACKTRACE_FRAME = /^\s*#(\d+)\s+pc\s+[0-9a-f]+\s+(\S+)(?:\s+\((.*)\))?\s*$/
 
 const SIGNAL_MEANING: Record<string, string> = {
   SIGSEGV: 'invalid memory access — a null or dangling pointer dereference',
