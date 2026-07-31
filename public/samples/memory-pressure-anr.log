@@ -1,0 +1,53 @@
+--------- beginning of main
+06-11 09:14:58.100  1284  1284 I ActivityManager: Start proc 3080:com.android.car.media/u0a61 for activity com.android.car.media/.MediaActivity
+06-11 09:15:02.340  3080  3080 I CarMedia: Loading media catalogue (14211 items)
+06-11 09:15:05.120  3080  3095 D CarMedia: Decoding album art batch 1/58
+06-11 09:15:08.000  3080  3088 I art: Background concurrent copying GC freed 4200(120KB) AllocSpace objects, 2(40KB) LOS objects, 48% free, 90MB/140MB, paused 120us total 180ms
+06-11 09:15:10.037  3080  3088 I art: Background concurrent copying GC freed 4080(116KB) AllocSpace objects, 2(40KB) LOS objects, 47% free, 91MB/140MB, paused 129us total 192ms
+06-11 09:15:12.074  3080  3088 I art: Background concurrent copying GC freed 3960(113KB) AllocSpace objects, 2(40KB) LOS objects, 46% free, 92MB/140MB, paused 138us total 204ms
+06-11 09:15:14.111  3080  3088 I art: Background concurrent copying GC freed 3840(109KB) AllocSpace objects, 2(40KB) LOS objects, 45% free, 93MB/140MB, paused 147us total 216ms
+06-11 09:15:16.148  3080  3088 I art: Background concurrent copying GC freed 3720(106KB) AllocSpace objects, 2(40KB) LOS objects, 44% free, 94MB/140MB, paused 156us total 228ms
+06-11 09:15:18.185  3080  3088 I art: Background concurrent copying GC freed 3600(102KB) AllocSpace objects, 2(40KB) LOS objects, 43% free, 95MB/140MB, paused 165us total 240ms
+06-11 09:15:20.222  3080  3088 I art: Background concurrent copying GC freed 3480(99KB) AllocSpace objects, 2(40KB) LOS objects, 42% free, 96MB/140MB, paused 174us total 252ms
+06-11 09:15:22.259  3080  3088 I art: Background concurrent copying GC freed 3360(96KB) AllocSpace objects, 2(40KB) LOS objects, 41% free, 97MB/140MB, paused 183us total 264ms
+06-11 09:15:24.296  3080  3088 I art: Background concurrent copying GC freed 3240(92KB) AllocSpace objects, 2(40KB) LOS objects, 40% free, 98MB/140MB, paused 192us total 276ms
+06-11 09:15:26.333  3080  3088 I art: Background concurrent copying GC freed 3120(89KB) AllocSpace objects, 2(40KB) LOS objects, 39% free, 99MB/140MB, paused 201us total 288ms
+06-11 09:15:28.370  3080  3088 I art: Background concurrent copying GC freed 3000(85KB) AllocSpace objects, 2(40KB) LOS objects, 38% free, 100MB/140MB, paused 210us total 300ms
+06-11 09:15:30.407  3080  3088 I art: Background concurrent copying GC freed 2880(82KB) AllocSpace objects, 2(40KB) LOS objects, 37% free, 101MB/140MB, paused 219us total 312ms
+06-11 09:15:32.444  3080  3088 I art: Background concurrent copying GC freed 2760(78KB) AllocSpace objects, 2(40KB) LOS objects, 36% free, 102MB/140MB, paused 228us total 324ms
+06-11 09:15:34.481  3080  3088 I art: Background concurrent copying GC freed 2640(75KB) AllocSpace objects, 2(40KB) LOS objects, 35% free, 103MB/140MB, paused 237us total 336ms
+06-11 09:15:36.518  3080  3088 I art: Background concurrent copying GC freed 2520(72KB) AllocSpace objects, 2(40KB) LOS objects, 34% free, 104MB/140MB, paused 246us total 348ms
+06-11 09:15:38.555  3080  3088 I art: Background concurrent copying GC freed 2400(68KB) AllocSpace objects, 2(40KB) LOS objects, 33% free, 105MB/140MB, paused 255us total 360ms
+06-11 09:15:40.592  3080  3088 I art: Background concurrent copying GC freed 2280(65KB) AllocSpace objects, 2(40KB) LOS objects, 32% free, 106MB/140MB, paused 264us total 372ms
+06-11 09:15:42.629  3080  3088 I art: Background concurrent copying GC freed 2160(61KB) AllocSpace objects, 2(40KB) LOS objects, 31% free, 107MB/140MB, paused 273us total 384ms
+06-11 09:15:44.666  3080  3088 I art: Background concurrent copying GC freed 2040(58KB) AllocSpace objects, 2(40KB) LOS objects, 30% free, 108MB/140MB, paused 282us total 396ms
+06-11 09:15:46.703  3080  3088 I art: Background concurrent copying GC freed 1920(54KB) AllocSpace objects, 2(40KB) LOS objects, 29% free, 109MB/140MB, paused 291us total 408ms
+06-11 09:15:48.740  3080  3088 I art: Background concurrent copying GC freed 1800(51KB) AllocSpace objects, 2(40KB) LOS objects, 28% free, 110MB/140MB, paused 300us total 420ms
+06-11 09:15:50.777  3080  3088 I art: Background concurrent copying GC freed 1680(48KB) AllocSpace objects, 2(40KB) LOS objects, 27% free, 111MB/140MB, paused 309us total 432ms
+06-11 09:15:52.814  3080  3088 I art: Background concurrent copying GC freed 1560(44KB) AllocSpace objects, 2(40KB) LOS objects, 26% free, 112MB/140MB, paused 318us total 444ms
+06-11 09:15:54.851  3080  3088 I art: Background concurrent copying GC freed 1440(41KB) AllocSpace objects, 2(40KB) LOS objects, 25% free, 113MB/140MB, paused 327us total 456ms
+06-11 09:15:56.888  3080  3088 I art: Background concurrent copying GC freed 1320(37KB) AllocSpace objects, 2(40KB) LOS objects, 24% free, 114MB/140MB, paused 336us total 468ms
+06-11 09:15:58.925  3080  3088 I art: Background concurrent copying GC freed 1200(34KB) AllocSpace objects, 2(40KB) LOS objects, 23% free, 115MB/140MB, paused 345us total 480ms
+06-11 09:16:00.962  3080  3088 I art: Background concurrent copying GC freed 1080(30KB) AllocSpace objects, 2(40KB) LOS objects, 22% free, 116MB/140MB, paused 354us total 492ms
+06-11 09:16:02.999  3080  3088 I art: Background concurrent copying GC freed 960(27KB) AllocSpace objects, 2(40KB) LOS objects, 21% free, 117MB/140MB, paused 363us total 504ms
+06-11 09:16:04.036  3080  3088 I art: Background concurrent copying GC freed 840(24KB) AllocSpace objects, 2(40KB) LOS objects, 20% free, 118MB/140MB, paused 372us total 516ms
+06-11 09:16:06.073  3080  3088 I art: Background concurrent copying GC freed 720(20KB) AllocSpace objects, 2(40KB) LOS objects, 19% free, 119MB/140MB, paused 381us total 528ms
+06-11 09:16:08.110  3080  3088 I art: Background concurrent copying GC freed 600(17KB) AllocSpace objects, 2(40KB) LOS objects, 18% free, 120MB/140MB, paused 390us total 540ms
+06-11 09:16:10.147  3080  3088 I art: Background concurrent copying GC freed 480(13KB) AllocSpace objects, 2(40KB) LOS objects, 17% free, 121MB/140MB, paused 399us total 552ms
+06-11 09:16:14.220  3080  3080 I art: Waiting for a blocking GC Alloc
+06-11 09:16:15.880  3080  3080 I art: Waiting for a blocking GC Alloc
+06-11 09:16:17.010  3080  3080 I Choreographer: Skipped 214 frames!  The application may be doing too much work on its main thread.
+06-11 09:16:18.400  3080  3080 E AndroidRuntime: FATAL EXCEPTION: main
+06-11 09:16:18.400  3080  3080 E AndroidRuntime: Process: com.android.car.media, PID: 3080
+06-11 09:16:18.400  3080  3080 E AndroidRuntime: java.lang.OutOfMemoryError: Failed to allocate a 4194320 byte allocation with 1048576 free bytes and 892KB until OOM
+06-11 09:16:18.400  3080  3080 E AndroidRuntime: 	at com.android.car.media.AlbumArtCache.decode(AlbumArtCache.java:88)
+06-11 09:16:18.400  3080  3080 E AndroidRuntime: 	at com.android.car.media.MediaBrowserAdapter.onBindViewHolder(MediaBrowserAdapter.java:141)
+06-11 09:16:18.400  3080  3080 E AndroidRuntime: 	at android.view.Choreographer.doFrame(Choreographer.java:812)
+06-11 09:16:18.900  1284  1301 I ActivityManager: Process com.android.car.media (pid 3080) has died: fg  TOP
+06-11 09:16:19.100   712   712 I lowmemorykiller: Kill 'com.android.car.dialer' (3011), uid 10058, adj 700, to free 184320kB
+06-11 09:16:19.400  3140  3140 E CarSettings: android.os.DeadObjectException
+06-11 09:16:26.700  1284  1305 E ActivityManager: ANR in com.android.car.launcher (com.android.car.launcher/.CarLauncher)
+06-11 09:16:26.700  1284  1305 E ActivityManager: PID: 2901
+06-11 09:16:26.700  1284  1305 E ActivityManager: Reason: Input dispatching timed out (7731ab1 com.android.car.launcher/.CarLauncher (server) is not responding. Waited 5002ms for MotionEvent)
+06-11 09:16:26.700  1284  1305 E ActivityManager: Load: 18.9 / 11.4 / 7.2
+06-11 09:16:31.220  1284  1301 I ActivityManager: Killing 3140:com.android.car.settings/u0a44 (adj 900): empty #17

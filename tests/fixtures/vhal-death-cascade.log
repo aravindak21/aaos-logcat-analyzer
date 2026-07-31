@@ -1,0 +1,51 @@
+--------- beginning of main
+06-11 08:39:01.120  1284  1284 I SystemServer: Entered the Android system server!
+06-11 08:39:02.455   540   540 I init: Starting service 'vendor.vehicle-hal-2.0'...
+06-11 08:39:02.910  1284  1284 I ActivityManager: Start proc 2456:com.android.car/1000 for service com.android.car/.CarService
+06-11 08:39:03.010  1284  1350 I CarServiceHelperService: CarService started, binding
+06-11 08:39:04.220  2456  2456 I CarService: Connected to Vehicle HAL android.hardware.automotive.vehicle@2.0::IVehicle/default
+06-11 08:39:04.780  2456  2489 D CarPropertyService: registerListener: propId=0x11600207 rate=10.0
+06-11 08:39:04.790  2456  2489 D CarPropertyService: registerListener: propId=0x11400400 rate=0.0
+06-11 08:39:05.001  1284  1284 I ActivityManager: Start proc 3011:com.android.car.dialer/u0a58 for activity com.android.car.dialer/.MainActivity
+06-11 08:39:05.400  1284  1284 I ActivityManager: Start proc 3080:com.android.car.media/u0a61 for activity com.android.car.media/.MediaActivity
+06-11 08:39:06.300  1284  1284 I ActivityManager: Boot is finished (5180 ms)
+06-11 08:39:12.010  2456  2489 D CarPropertyService: onPropertyEvent: propId=0x11600207 value=0.0
+06-11 08:40:02.500  2456  2489 D CarPropertyService: onPropertyEvent: propId=0x11600207 value=13.4
+06-11 08:40:44.180  2456  2489 D CarPropertyService: onPropertyEvent: propId=0x11400400 value=4
+06-11 08:41:10.330   980   980 W auditd  : type=1400 audit(0.0:271): avc: denied { read } for name="vehicle_props" dev="sysfs" ino=15432 scontext=u:r:hal_vehicle_default:s0 tcontext=u:object_r:sysfs_vehicle:s0 tclass=file permissive=0
+06-11 08:41:11.002  1102  1102 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+06-11 08:41:11.002  1102  1102 F DEBUG   : Build fingerprint: 'Android/car_x86_64/emu_car_x86_64:14/UP1A.231005.007/eng.dev:userdebug/dev-keys'
+06-11 08:41:11.002  1102  1102 F DEBUG   : Revision: '0'
+06-11 08:41:11.002  1102  1102 F DEBUG   : ABI: 'arm64'
+06-11 08:41:11.002  1102  1102 F DEBUG   : Timestamp: 2026-06-11 08:41:11.001+0000
+06-11 08:41:11.002  1102  1102 F DEBUG   : pid: 980, tid: 995, name: HwBinder:980_2  >>> /vendor/bin/hw/android.hardware.automotive.vehicle@2.0-service <<<
+06-11 08:41:11.002  1102  1102 F DEBUG   : uid: 1000
+06-11 08:41:11.002  1102  1102 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000018
+06-11 08:41:11.002  1102  1102 F DEBUG   : Abort message: 'null vehicle property store'
+06-11 08:41:11.002  1102  1102 F DEBUG   : backtrace:
+06-11 08:41:11.002  1102  1102 F DEBUG   :       #00 pc 000000000004e3c8  /vendor/lib64/libvhal_impl.so (VehiclePropertyStore::readValue(int)+72)
+06-11 08:41:11.002  1102  1102 F DEBUG   :       #01 pc 000000000003a1f0  /vendor/bin/hw/android.hardware.automotive.vehicle@2.0-service (VehicleHalManager::get(VehiclePropValue const&)+336)
+06-11 08:41:11.002  1102  1102 F DEBUG   :       #02 pc 0000000000021a04  /apex/com.android.vndk.v34/lib64/libhidlbase.so (android::hardware::IPCThreadState::executeCommand(int)+1236)
+06-11 08:41:11.450   540   540 E init    : Service 'vendor.vehicle-hal-2.0' (pid 980) received signal 11, restarting
+06-11 08:41:11.500  2456  2489 E VehicleHal: Vehicle HAL died.
+06-11 08:41:11.510  2456  2489 E CarService: *** Vehicle HAL died. Car service will restart ***
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: FATAL EXCEPTION: main
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: Process: com.android.car, PID: 2456
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: java.lang.RuntimeException: Vehicle HAL not responding
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: 	at com.android.car.hal.VehicleHal.linkToDeath(VehicleHal.java:412)
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: 	at com.android.car.CarService.onCreate(CarService.java:120)
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: Caused by: android.os.DeadObjectException
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: 	at android.os.BinderProxy.transactNative(Native Method)
+06-11 08:41:11.680  2456  2456 E AndroidRuntime: 	... 12 more
+06-11 08:41:11.900  1284  1350 E CarServiceHelperService: CarService crashed, restarting it
+06-11 08:41:12.010  1284  1301 I ActivityManager: Process com.android.car (pid 2456) has died: fore SVC
+06-11 08:41:12.100  3011  3011 E CarDialer: android.os.DeadObjectException
+06-11 08:41:12.180  3011  3011 W CarPropertyManager: Failed to get property 0x11600207: STATUS_NOT_AVAILABLE
+06-11 08:41:12.300  3080  3080 E CarMedia: Car service disconnected: android.os.DeadObjectException
+06-11 08:41:13.000  2610  2610 E CarPropertyService: onPropertySetError: propId=0x11400400 areaId=0 errorCode=STATUS_INTERNAL_ERROR
+06-11 08:41:14.220  3011  3011 I Choreographer: Skipped 312 frames!  The application may be doing too much work on its main thread.
+06-11 08:41:18.500  1284  1305 E ActivityManager: ANR in com.android.car.dialer (com.android.car.dialer/.MainActivity)
+06-11 08:41:18.500  1284  1305 E ActivityManager: PID: 3011
+06-11 08:41:18.500  1284  1305 E ActivityManager: Reason: Input dispatching timed out (5009fd0 com.android.car.dialer/.MainActivity (server) is not responding. Waited 5001ms for MotionEvent)
+06-11 08:41:18.500  1284  1305 E ActivityManager: Load: 12.5 / 8.2 / 6.1
+06-11 08:41:19.100  1284  1301 I ActivityManager: Killing 3080:com.android.car.media/u0a61 (adj 900): empty #17
