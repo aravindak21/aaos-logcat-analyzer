@@ -44,7 +44,13 @@ export function rank(findings: Finding[]): Finding[] {
     const causeCount = finding.causes?.length ?? 0
     const effectCount = finding.effects?.length ?? 0
 
-    finding.isRoot = causeCount === 0 && ROOT_ELIGIBLE.includes(finding.severity)
+    // Root = nothing explains it, AND it is either worth fixing on its own or
+    // it explains something else. The second clause matters: the head of a
+    // cascade can be a individually-minor line (a heap growth that ends in an
+    // OOM crash), and that is exactly the line worth surfacing.
+    finding.isRoot =
+      causeCount === 0 &&
+      (ROOT_ELIGIBLE.includes(finding.severity) || effectCount > 0)
 
     const base = SEVERITY_WEIGHT[finding.severity] * finding.confidence
     const explains = 1 + EFFECT_BONUS * effectCount

@@ -385,7 +385,10 @@ body::after {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 1px;
-  background: var(--line);
+  /* Transparent rather than --line: with an odd number of stats the grid
+     leaves a trailing empty cell, and a lit container background turns that
+     into a highlighted empty box that reads as a rendering bug. */
+  background: transparent;
   border: 1px solid var(--line);
   border-radius: 4px;
   overflow: hidden;
@@ -467,9 +470,22 @@ body::after {
 .timeline-axis {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   margin-top: 6px;
   color: var(--text-faint);
   font-size: 10.5px;
+}
+
+.timeline-axis .hint {
+  text-align: center;
+}
+
+/* Narrow viewports have no room for the centre hint; the two end timestamps
+   are the part that carries meaning, so the hint goes rather than collide. */
+@media (max-width: 720px) {
+  .timeline-axis .hint {
+    display: none;
+  }
 }
 
 /* --------------------------------------------------------------- findings */

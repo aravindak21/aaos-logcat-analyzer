@@ -202,7 +202,10 @@ export const jankRule: Rule = patternRule({
   category: 'perf',
   confidence: 0.8,
   tag: /^Choreographer$/,
-  pattern: /Skipped (\d+) frames!/,
+  // 30 frames is about half a second of freeze. Below that this fires on
+  // healthy apps during ordinary activity startup and is pure noise —
+  // Choreographer reports single-digit skips constantly.
+  pattern: /Skipped ([3-9]\d|\d{3,}) frames!/,
   groupKey: (_m, e) => String(e.pid),
   summary: (m, e, ctx) =>
     `${ctx.processName(e.pid)} skipped ${m[1]} frames — its main thread was blocked for roughly ${Math.round((Number(m[1]) * 1000) / 60)}ms`,

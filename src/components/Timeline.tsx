@@ -65,7 +65,9 @@ export function Timeline({
       </div>
       <div className="timeline-axis">
         <span>{clockTime(firstTs)}</span>
-        <span>{timed.length} findings on the timeline — click a band to jump</span>
+        <span className="hint">
+          {timed.length} findings on the timeline — click a band to jump
+        </span>
         <span>{clockTime(lastTs)}</span>
       </div>
     </div>

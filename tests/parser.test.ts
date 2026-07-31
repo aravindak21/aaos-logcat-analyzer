@@ -200,6 +200,49 @@ describe('timestamp inference', () => {
   })
 })
 
+describe('robustness against mangled logs', () => {
+  it('does not count blank lines as skipped', () => {
+    const text = `${THREADTIME}\n\n\n`
+    const result = parseLog(text, { now: NOW })
+    expect(result.stats.unparsedLines).toBe(0)
+  })
+
+  it('counts genuinely unreadable lines as skipped', () => {
+    const text = `${THREADTIME}\nthis line is not logcat at all`
+    const result = parseLog(text, { now: NOW })
+    expect(result.stats.unparsedLines).toBe(1)
+  })
+
+  it('keeps a stack trace intact when the tag has been stripped', () => {
+    // Some log viewers drop the tag on copy, leaving the frame in its place.
+    const text = [
+      '07-31 22:15:35.322  4210  4210 E AndroidRuntime: FATAL EXCEPTION: main',
+      '07-31 22:15:35.322  4210  4210 E AndroidRuntime: Process: com.example.testapp, PID: 4210',
+      '07-31 22:15:35.322  4210  4210 E AndroidRuntime: java.lang.OutOfMemoryError: nope',
+      '07-31 22:15:35.322  4210  4210 E AndroidRuntime: \tat com.example.testapp.ImageLoader.load(ImageLoader.java:34)',
+      '07-31 22:15:35.322  4210  4210 E android.os.Looper.loop(Looper.java:223)',
+      '07-31 22:15:35.322  4210  4210 E android.app.ActivityThread.main(ActivityThread.java:7656)',
+    ].join('\n')
+
+    const result = parseLog(text, { now: NOW })
+    const blockIds = new Set(result.entries.map((e) => e.blockId))
+    expect(blockIds.size).toBe(1)
+    expect([...blockIds][0]).toBeDefined()
+    // The stripped lines inherit the real tag rather than inventing one.
+    expect(result.entries.every((e) => e.tag === 'AndroidRuntime')).toBe(true)
+  })
+
+  it('still starts a new entry when the tag is a normal one', () => {
+    const text = [
+      '07-31 22:15:35.322  4210  4210 E AndroidRuntime: FATAL EXCEPTION: main',
+      '07-31 22:15:35.400  4210  4210 I ActivityManager: unrelated',
+    ].join('\n')
+    const result = parseLog(text, { now: NOW })
+    expect(result.entries[1].tag).toBe('ActivityManager')
+    expect(result.entries[1].blockId).toBeUndefined()
+  })
+})
+
 describe('bugreport extraction', () => {
   it('pulls logcat sections out and ignores the rest', () => {
     const text = [

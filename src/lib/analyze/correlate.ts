@@ -208,6 +208,27 @@ const CAUSAL_LINKS: CausalLink[] = [
     reason: 'an unhandled OutOfMemoryError kills the process',
   },
   {
+    cause: 'heap-growth',
+    effect: 'out-of-memory',
+    windowMs: 60_000,
+    samePid: true,
+    reason: 'the heap was already being expanded to fit oversized allocations',
+  },
+  {
+    cause: 'heap-growth',
+    effect: 'native-oom',
+    windowMs: 60_000,
+    samePid: true,
+    reason: 'the heap was already being expanded to fit oversized allocations',
+  },
+  {
+    cause: 'native-oom',
+    effect: 'out-of-memory',
+    windowMs: 10_000,
+    samePid: true,
+    reason: 'the runtime reports the failed allocation just before throwing',
+  },
+  {
     cause: 'gc-thrash',
     effect: 'lmk-kill',
     windowMs: 120_000,

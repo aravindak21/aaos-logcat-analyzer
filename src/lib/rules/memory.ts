@@ -175,10 +175,56 @@ export const gcThrashRule: Rule = {
   },
 }
 
+const heapGrowth = patternRule({
+  id: 'heap-growth',
+  title: 'Heap grown to satisfy a large allocation',
+  severity: 'low',
+  category: 'memory',
+  confidence: 0.8,
+  tag: /^(?:dalvikvm|art)$/,
+  pattern: /Grow heap \(frag case\) to ([\d.]+)MB for (\d+)-byte allocation/,
+  groupKey: (_m, e) => String(e.pid),
+  summary: (m, e, ctx) =>
+    `${ctx.processName(e.pid)} grew its heap to ${m[1]}MB for a single ${(Number(m[2]) / 1024 / 1024).toFixed(1)}MB allocation`,
+  explanation:
+    'ART could not satisfy an allocation from the existing heap and had to ' +
+    'expand it. A single multi-megabyte allocation is almost always a bitmap ' +
+    'being decoded at full resolution. This is the step immediately before an ' +
+    'OutOfMemoryError, and it names the size that caused it.',
+  nextSteps: [
+    'If the allocation is a bitmap, decode it downsampled with BitmapFactory.Options.inSampleSize rather than at source resolution.',
+    'Check whether the heap keeps growing across this log — steady growth is a leak, one spike is a single oversized object.',
+  ],
+})
+
+const nativeOom = patternRule({
+  id: 'native-oom',
+  title: 'Allocation failed',
+  severity: 'high',
+  category: 'memory',
+  confidence: 0.9,
+  tag: /^(?:dalvikvm|art)$/,
+  pattern: /Out of memory on a (\d+)-byte allocation/,
+  groupKey: (_m, e) => String(e.pid),
+  summary: (m, e, ctx) =>
+    `${ctx.processName(e.pid)} could not allocate ${(Number(m[1]) / 1024 / 1024).toFixed(1)}MB`,
+  explanation:
+    'The runtime reports the failed allocation size before throwing ' +
+    'OutOfMemoryError. The size is the useful part: a request for tens of ' +
+    'megabytes is one oversized object, while repeated small failures mean the ' +
+    'heap is simply full.',
+  nextSteps: [
+    'Compare the requested size against the heap limit for this device.',
+    'A matching OutOfMemoryError with a stack trace normally follows within milliseconds — read that for the call site.',
+  ],
+})
+
 export const memoryRules: Rule[] = [
   lmkKill,
   amKill,
   outOfMemory,
+  nativeOom,
+  heapGrowth,
   blockingGc,
   gcThrashRule,
 ]

@@ -94,26 +94,45 @@ export function parseLog(text: string, options: ParseOptions = {}): ParsedLog {
   const extractedFromBugreport = bugreportLines !== null
 
   const format = detectFormat(lines)
-  const entries: LogEntry[] =
+  const { entries, skipped } =
     format === 'long'
       ? parseLongFormat(lines, now)
       : parseLineFormat(lines, format, now)
 
   const processes = buildProcessTable(entries)
-  const stats = computeStats(entries, lines.length)
+  const stats = computeStats(entries, lines.length, skipped)
 
   return { format, entries, processes, stats, extractedFromBugreport }
 }
 
+interface ParsePass {
+  entries: LogEntry[]
+  /** Non-blank lines we could not turn into an entry. */
+  skipped: number
+}
+
+/**
+ * A "tag" that is really a stack frame.
+ *
+ * Some tools drop the tag when copying logs, leaving lines like
+ * `E android.os.Looper.loop(Looper.java:223)`. Those parse "successfully" with
+ * a nonsense tag, which silently breaks the enclosing crash block and strands
+ * the tail of a stack trace. Recognising the shape keeps the trace whole.
+ */
+const RE_FRAME_SHAPED_TAG = /\(|\.(?:java|kt)$/
+
 /** Parse the formats where one line maps to (at most) one entry. */
-function parseLineFormat(lines: string[], format: LogFormat, now: Date): LogEntry[] {
+function parseLineFormat(lines: string[], format: LogFormat, now: Date): ParsePass {
   const ctx = createTimeContext(now)
   const entries: LogEntry[] = []
   let nextBlockId = 1
   let openBlockId: number | null = null
+  let skipped = 0
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
+    // Blank lines and buffer markers are not content; they are not "skipped"
+    // either, and counting them makes the stats bar look like data was lost.
     if (!line.trim() || RE_BUFFER_MARKER.test(line)) continue
 
     const parsed = format === 'unknown' ? null : parseLine(line, format, ctx, now)
@@ -140,11 +159,28 @@ function parseLineFormat(lines: string[], format: LogFormat, now: Date): LogEntr
           tag: '',
           message: line,
         })
+      } else {
+        skipped++
       }
       continue
     }
 
     const prev = entries[entries.length - 1]
+
+    // A tag-shaped-like-a-stack-frame line belongs to whatever came before it.
+    if (
+      prev !== undefined &&
+      prev.pid === parsed.pid &&
+      prev.tid === parsed.tid &&
+      prev.level === parsed.level &&
+      prev.tag !== parsed.tag &&
+      RE_FRAME_SHAPED_TAG.test(parsed.tag)
+    ) {
+      appendToBlock(entries, prev, line, i + 1, () => nextBlockId++)
+      openBlockId = prev.blockId ?? openBlockId
+      continue
+    }
+
     const sameSource =
       prev !== undefined &&
       prev.pid === parsed.pid &&
@@ -185,7 +221,7 @@ function parseLineFormat(lines: string[], format: LogFormat, now: Date): LogEntr
     entries.push(entry)
   }
 
-  return entries
+  return { entries, skipped }
 }
 
 /** Attach an unparseable line to the previous entry's block. */
@@ -215,7 +251,7 @@ function appendToBlock(
  * `-v long` puts metadata on a bracketed header line and the message on the
  * lines after it, so it needs its own loop.
  */
-function parseLongFormat(lines: string[], now: Date): LogEntry[] {
+function parseLongFormat(lines: string[], now: Date): ParsePass {
   const ctx = createTimeContext(now)
   const entries: LogEntry[] = []
   let blockId = 1
@@ -266,7 +302,7 @@ function parseLongFormat(lines: string[], now: Date): LogEntry[] {
     i = j - 1
   }
 
-  return entries
+  return { entries, skipped: 0 }
 }
 
 /**
@@ -314,7 +350,11 @@ export function buildProcessTable(entries: LogEntry[]): Map<number, ProcessInfo>
   return table
 }
 
-function computeStats(entries: LogEntry[], totalLines: number): LogStats {
+function computeStats(
+  entries: LogEntry[],
+  totalLines: number,
+  skipped: number,
+): LogStats {
   const countsByLevel = EMPTY_LEVEL_COUNTS()
   const tagCounts = new Map<string, number>()
   let firstTs: number | null = null
@@ -337,7 +377,7 @@ function computeStats(entries: LogEntry[], totalLines: number): LogStats {
   return {
     totalLines,
     parsedEntries: entries.length,
-    unparsedLines: Math.max(0, totalLines - entries.length),
+    unparsedLines: skipped,
     countsByLevel,
     durationMs: firstTs !== null && lastTs !== null ? lastTs - firstTs : null,
     firstTs,
