@@ -178,8 +178,8 @@ src/components/    UI
 
 ## Sample logs
 
-Four bundled samples let you try it without your own log: a vehicle HAL death cascade, a
-memory-pressure ANR, a boot loop caused by an SELinux denial, and a clean boot.
+Three bundled samples let you try it without your own log: a vehicle HAL death cascade, a
+memory-pressure ANR, and a bring-up boot loop caused by an SELinux denial.
 
 **These are synthetic** — hand-written to exercise specific rules, and labelled as such in
 the UI. They are not captures from a real vehicle.
