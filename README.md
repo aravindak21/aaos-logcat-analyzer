@@ -2,6 +2,9 @@
 
 **Paste an Android logcat. Get back what actually broke, and what to do about it.**
 
+**→ [Try it: aaos-logcat-analyzer.vercel.app](https://aaos-logcat-analyzer.vercel.app)** —
+three sample logs are built in, so you can see it work without supplying your own.
+
 Debugging Android Automotive means reading logs. A single boot can produce 200,000 lines,
 and when something fails you get a wall of red — dozens of errors, most of which are
 *consequences* of one real problem. Finding that one problem is a slow, manual scroll.
