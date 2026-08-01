@@ -1,116 +1,195 @@
 # Search Log
 
-A browser-based root-cause analyser for Android and Android Automotive (AAOS) logcat.
+**Paste an Android logcat. Get back what actually broke, and what to do about it.**
 
-Drop in a logcat and it returns a **ranked list of probable root causes** rather than a flat
-list of errors — with the exact log lines cited for every claim, and a causal chain linking
-symptoms back to the fault that produced them.
+Debugging Android Automotive means reading logs. A single boot can produce 200,000 lines,
+and when something fails you get a wall of red — dozens of errors, most of which are
+*consequences* of one real problem. Finding that one problem is a slow, manual scroll.
 
-**Everything runs in your browser.** There is no server, no upload, and no account. Real
-automotive logs contain VINs and GPS fixes, so that is a design constraint, not a nicety.
+Search Log does that reading for you. Drop in a log and it answers three questions:
+
+1. **How many real problems are in here?**
+2. **Which one should I look at first, and why?**
+3. **What do I actually do about it?**
+
+It runs entirely in your browser. Your log is never uploaded anywhere.
 
 ---
 
-## Why the ranking matters
+## What it looks like
 
-A log where the Vehicle HAL died contains one HAL death and forty `DeadObjectException`s.
-Sorting by severity puts the forty exceptions on top, and an engineer reads the loudest
-symptom first. Search Log links findings through a table of directed causal rules — "a HAL
-death causes DeadObjectException in its clients within 60 seconds" — then ranks by the graph:
-things that *explain* other things outrank things that *are explained*.
+Given a log where the vehicle HAL crashed, it opens with a verdict rather than statistics:
 
-On the bundled cascade sample, 16 findings collapse to a single root cause: a segfault in
-`libvhal_impl.so`.
+> **14 problems found** in 50 log entries — 4 to fix, 10 downstream.
+>
+> **Start here** — Native crash (tombstone)
+> `android.hardware.automotive.vehicle@2.0-service` died from SIGSEGV in
+> `libvhal_impl.so (VehiclePropertyStore::readValue(int)+72)` — abort message:
+> *"null vehicle property store"*
+>
+> **How to approach it**
+> 1. Pull the matching tombstone: `adb pull /data/tombstones/`
+> 2. Symbolize the backtrace — frame #00 is in `libvhal_impl.so`
+> 3. The abort message names the failed check — grep the vendor source for it
+>
+> **10 downstream, safe to skip** — these are explained by the problems above.
+> Expect them to disappear once the causes are fixed; don't debug them directly.
+
+That last line is most of the value. Telling an engineer which 10 of 14 errors *not* to
+chase saves more time than finding the first one.
+
+---
 
 ## How it works
 
-```
-raw text
-   ↓  parser/     format detection, line parsing, multi-line stitching, process table
-   ↓  rules/      ~30 signatures, each with an explanation and next steps
-   ↓  correlate   directed causal links within time windows
-   ↓  rank        roots first; explained findings sink
-findings
-```
+Three stages, in order.
 
-**Parser** — auto-detects `threadtime`, `time`, `brief`, `tag` and `long` formats, extracts
-logcat sections out of plain-text bugreports, stitches stack traces and tombstones into single
-blocks, and reconstructs timestamps (logcat prints no year, so December-to-January rollover is
-handled explicitly).
+### 1. Read the log
 
-**Rules** — generic Android signatures (ANR, Java and native crashes, binder failures,
-watchdog, LMK, boot loops, SELinux) plus an AAOS pack that is the reason this exists:
-Vehicle HAL death, CarService restarts, CarPropertyService errors with **VehicleProperty ID
-decoding**, CarWatchdog, power-state and Garage Mode transitions, UX restrictions, multi-user
-switching, car audio and EVS.
+Android prints logs in several different formats depending on the command used
+(`adb logcat -v threadtime`, `-v brief`, `-v long`, …). Search Log detects which one it's
+looking at and parses accordingly. It also:
 
-Two rules are statistical rather than signature-based, because the signal is a rate no single
-line reports: GC thrash and boot-loop detection.
+- Stitches multi-line stack traces back into one block instead of loose lines.
+- Figures out which process each PID belongs to, so findings say
+  `com.android.car` instead of `pid 2456`.
+- Reconstructs timestamps. Logcat prints the month and day but **not the year**, so a log
+  captured on 31 December and read on 1 January needs care to not appear eleven months
+  out of order.
 
-## Performance
+### 2. Find the problems
 
-| Input | Parse + analyse | DOM nodes |
-|---|---|---|
-| 100,005 lines (8.4 MB) | ~400 ms | 51 |
+About 30 rules look for known failure signatures. Each rule knows what its signature
+means and what an engineer should do next.
 
-Analysis runs in a Web Worker; the log view is virtualised, so only the visible window is
-mounted regardless of log size.
+Standard Android: app crashes, ANRs ("Application Not Responding"), native crashes,
+out-of-memory, binder/IPC failures, watchdog kills, SELinux denials, boot loops.
 
-## The AI layer
+**Android Automotive specifically** — this is the part that makes it more than a generic
+log viewer: vehicle HAL (hardware abstraction layer) deaths, CarService restarts,
+CarWatchdog health-check failures, vehicle property errors, power-state and Garage Mode
+transitions, driver-distraction (UX restriction) changes, and multi-user switching
+failures.
 
-Optional, off by default, and **bring-your-own-key** — the deployed tool costs its
-owner nothing no matter how much traffic it gets.
+Every finding cites the exact log lines that triggered it. Nothing is asserted without
+evidence you can click through to.
 
-Claude never sees your log. It receives only the extract in
-`src/lib/ai/payload.ts`: the ranked findings, the causal edges, and a bounded sample of
-**redacted** evidence lines prefixed with their line numbers so it can cite `L23:`. Log
-content that matched no rule never leaves the browser. That boundary is one module and
-it has tests.
+### 3. Work out what caused what
 
-The key goes browser → `api.anthropic.com` and nowhere else. A "what will be sent"
-preview shows the literal JSON before you click.
+This is the part that turns a list into an answer.
 
-## Development
+Errors in a log are rarely independent. If the vehicle HAL dies, CarService loses its
+connection and crashes, apps talking to CarService then fail, and the watchdog kills
+something for being unresponsive. That's **one** bug producing four errors.
+
+Search Log links findings using timing and process relationships — "a binder timeout in
+this process, then an ANR in the same process 8 seconds later" — and then ranks them.
+Anything with a cause is a symptom. Anything with no cause but with effects is a **root
+cause**, and gets shown first.
+
+Because this is a judgement call and not a certainty, findings say *"likely caused by"*,
+never *"caused by"*, and the tool shows you the reasoning so you can disagree with it.
+
+---
+
+## The optional AI layer
+
+Everything above is plain code — pattern rules and timing logic. It works with no API
+key, no account, and no internet connection. **That was deliberate:** the analysis has to
+be explainable and reproducible, and an answer you can't trace back to a log line is not
+useful in engineering.
+
+On top of that, you can optionally have Claude write a narrative: a causal story of the
+failure, an honest assessment of which of the tool's causal links are well-supported vs.
+shaky, and one merged action plan.
+
+Two things about it:
+
+- **Claude never sees your log.** It receives only the findings the rules already
+  extracted — plus a redacted sample of the specific lines that triggered them, so it can
+  cite them. Log content that matched no rule never leaves your browser.
+- **You bring your own API key.** It's stored in your browser and goes only to Anthropic.
+  Nothing is sent until you click, and a preview shows the exact data first.
+
+---
+
+## Privacy
+
+Automotive logs are sensitive: they contain vehicle identifiers, GPS fixes, and — just as
+importantly for a manufacturer — internal package names, supplier libraries, and
+unreleased feature flags.
+
+**There is no server.** Not "we don't store your data" — there is no backend to store it
+in. The log is read by JavaScript in your own browser and never transmitted. You can
+verify this yourself: open DevTools → Network, drop in a log, and watch that no request
+is made.
+
+For the three places data *can* leave — exporting a report, screenshotting, or using the
+optional AI layer — a redaction pass masks VINs, GPS coordinates, IMEIs, MAC addresses,
+emails, and phone numbers. It's on by default; revealing is a deliberate click.
+
+See [PRIVACY.md](PRIVACY.md) for the full picture, including what redaction does *not*
+cover and when you should leave the AI layer switched off.
+
+---
+
+## Running it
 
 ```bash
 npm install
 npm run dev      # http://localhost:5176
 npm test         # 79 tests
-npm run build
+npm run build    # static files in dist/
 ```
 
-To skip retyping your key while developing, export it before starting the dev server:
+No database, no environment variables, no services. The build output is plain static
+files that can be hosted anywhere.
+
+Optional, for development only — prefill your API key instead of retyping it:
 
 ```bash
 ANTHROPIC_API_KEY=sk-ant-... npm run dev
 ```
 
-`vite.config.ts` reads that (Node has `process.env`; browsers don't) and substitutes it
-into the app — **only for `vite dev`**. Vite's `define` is a build-time text
-substitution, so doing the same on `vite build` would bake the key into the public JS
-bundle where any visitor could read it in devtools. In a production build the value is
-always `''`. Verify it yourself:
+This works only for the dev server. Production builds never embed the key (they'd
+otherwise ship it in the public JavaScript where any visitor could read it). Verify:
 
 ```bash
-ANTHROPIC_API_KEY=sk-ant-canary npm run build && grep -r "sk-ant-canary" dist/ ; echo "exit $? (1 = clean)"
+ANTHROPIC_API_KEY=sk-ant-canary npm run build && grep -r "sk-ant-canary" dist/
+# exit code 1 = clean
 ```
 
-Node 20.19+ is preferred. On Node 20.18 the rolldown native binding is skipped by npm's engine
-check, which is why `@rolldown/binding-darwin-arm64` is pinned in `optionalDependencies` — it
-is skipped automatically on other platforms, including Vercel's Linux builders.
+---
+
+## Tech
+
+React + TypeScript, built with Vite. Analysis runs in a Web Worker so a large log doesn't
+freeze the page; the log viewer is virtualized so 200,000 lines scroll smoothly. 79 tests
+cover the parser, each rule, the causal linking, and the boundary of what the AI layer is
+allowed to see.
+
+```
+src/lib/parser/    reading logcat into structured entries
+src/lib/rules/     ~30 failure signatures, incl. the Android Automotive set
+src/lib/analyze/   causal linking and ranking
+src/lib/ai/        optional narrative layer (and its data boundary)
+src/components/    UI
+```
 
 ## Sample logs
 
-The three bundled samples are **synthetic** — hand-written to exercise specific rule paths, and
-labelled as synthetic everywhere they appear. They are not captures from a real vehicle.
+Four bundled samples let you try it without your own log: a vehicle HAL death cascade, a
+memory-pressure ANR, a boot loop caused by an SELinux denial, and a clean boot.
 
-## Status and limitations
+**These are synthetic** — hand-written to exercise specific rules, and labelled as such in
+the UI. They are not captures from a real vehicle.
 
-- **The findings are AI-free.** Every one traces to a named rule and the lines that
-  triggered it, and the whole analysis runs with no key and no network. The AI narrative
-  is an optional layer *on top* of that output, never a replacement for it.
-- Correlation is a heuristic. Findings say "likely caused by", never "caused by".
-- The `PROPERTY_NAMES` table in `src/lib/rules/vehicleProperty.ts` is best-effort and should be
-  checked against `VehicleProperty.aidl` for your target AOSP version. Unknown IDs still decode
-  structurally from their bitfield, which is always correct.
-- Plain-text bugreports only; ZIP extraction is not implemented.
+## Known limitations
+
+- The findings are pattern rules, not magic. An unusual failure with no matching
+  signature will not be found.
+- Causal linking is a timing heuristic. It can connect two things that merely happened
+  close together. The tool shows its reasoning so you can overrule it.
+- The vehicle property name table is best-effort and should be checked against
+  `VehicleProperty.aidl` for your AOSP version.
+- Text logs only. Bugreport ZIPs must be extracted first.
