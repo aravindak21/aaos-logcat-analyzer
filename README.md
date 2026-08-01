@@ -120,30 +120,54 @@ importantly for a manufacturer — internal package names, supplier libraries, a
 unreleased feature flags.
 
 **There is no server.** Not "we don't store your data" — there is no backend to store it
-in. The log is read by JavaScript in your own browser and never transmitted. You can
-verify this yourself: open DevTools → Network, drop in a log, and watch that no request
-is made.
+in. The log is read by JavaScript in your own browser and never transmitted. This holds
+whether you run it locally or open a hosted copy: it's a property of the code, not of
+where the code is served from. Verify it yourself — open DevTools → Network, drop in a
+log, and watch that no request is made.
+
+**The browser enforces it.** The deployed build ships a Content-Security-Policy whose
+`connect-src` permits exactly two destinations: its own origin, and `api.anthropic.com`
+if you turn on the AI layer. Any attempt to send data anywhere else — including via
+`sendBeacon` or a tracking pixel — is blocked by the browser, not merely absent from the
+code. There are no analytics or telemetry of any kind.
 
 For the three places data *can* leave — exporting a report, screenshotting, or using the
 optional AI layer — a redaction pass masks VINs, GPS coordinates, IMEIs, MAC addresses,
 emails, and phone numbers. It's on by default; revealing is a deliberate click.
 
-See [PRIVACY.md](PRIVACY.md) for the full picture, including what redaction does *not*
-cover and when you should leave the AI layer switched off.
+See [PRIVACY.md](PRIVACY.md) for the full picture: what redaction does *not* cover, what
+changes when the tool is hosted rather than run locally, and when you should self-host or
+leave the AI layer switched off.
 
 ---
 
 ## Running it
 
+There are two ways, and which you should pick depends on your logs.
+
+**Try it online** — nothing to install. Your log is still parsed entirely in your own
+browser; a hosted copy serves the same static files a local one does, so the log is never
+transmitted either way. Good for demos, sample logs, and anything not confidential.
+
+**Run it yourself** — recommended for real vehicle logs. No third-party host is involved
+at all:
+
 ```bash
 npm install
-npm run dev      # http://localhost:5176
-npm test         # 79 tests
 npm run build    # static files in dist/
+npx serve dist   # or host dist/ on an internal server
 ```
 
-No database, no environment variables, no services. The build output is plain static
-files that can be hosted anywhere.
+Once the page has loaded it needs no internet connection unless you use the AI layer.
+
+For development:
+
+```bash
+npm run dev      # http://localhost:5176
+npm test         # 79 tests
+```
+
+No database, no environment variables, no services.
 
 Optional, for development only — prefill your API key instead of retyping it:
 

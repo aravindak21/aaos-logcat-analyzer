@@ -20,7 +20,8 @@ JavaScript. There is no backend, no database, no logging endpoint, and no operat
 *could* see your data.
 
 Your log is read by `FileReader` in your own browser, parsed in a Web Worker, and held in
-memory. Closing the tab destroys it.
+memory. Closing the tab destroys it. **This is true whether you run it locally or use a
+hosted copy** — it is a property of the code, not of where the code is served from.
 
 **Verify it yourself in 30 seconds:**
 
@@ -43,8 +44,36 @@ The documentation links on findings are ordinary `<a href>` links — inert unti
 transmitted at all. Internal package names and supplier paths are as safe as VINs, for
 the same reason: they never move.
 
-For maximum assurance, `npm run build` produces static files you can host on an internal
-server or open from disk — no internet required after load.
+### The browser enforces it, too
+
+The hosted build ships a strict `Content-Security-Policy` (see `vercel.json`). The
+relevant line is:
+
+```
+connect-src 'self' https://api.anthropic.com
+```
+
+That means the **browser itself** refuses to let this page send data anywhere except its
+own origin and Anthropic — regardless of what the JavaScript tries to do. It closes the
+sneaky paths too, not just `fetch`: `navigator.sendBeacon` and image-pixel tracking are
+blocked by the same directive.
+
+This matters because it changes the nature of the guarantee. Without it you are trusting
+a code review. With it, even a compromised dependency could not exfiltrate your log to a
+third-party host — the request never leaves the browser.
+
+Verified against a production build served with the real headers:
+
+| Attempted exfiltration | Result |
+|---|---|
+| `fetch()` to an arbitrary host | Blocked — `connect-src` violation |
+| `navigator.sendBeacon()` | Blocked — `connect-src` violation |
+| Image-pixel (`new Image().src = …`) | Blocked |
+| `api.anthropic.com` | Reachable (the one permitted destination) |
+
+The policy also sets `frame-ancestors 'none'` (the page cannot be embedded in someone
+else's site), `object-src 'none'`, `form-action 'none'`, and a `Permissions-Policy` that
+switches off geolocation, camera, microphone, USB, serial and Bluetooth.
 
 ---
 
@@ -128,7 +157,53 @@ your own policy before each run.
 
 ---
 
-## 4. What is stored on your machine
+## 4. What changes when it's hosted (e.g. on Vercel)
+
+A fair question, since "runs locally" and "runs on someone's cloud" sound very different.
+
+**What does not change — the core guarantee.** The log is still read and parsed entirely
+in your browser and is still never transmitted. Vercel hosts *static files*; there is no
+server-side code, so there is nothing on their side that could receive a log even in
+principle. The DevTools check in §1 gives the same answer on the hosted copy as on
+localhost: dropping a log produces zero requests.
+
+**What is genuinely new:**
+
+| Change | Detail |
+|---|---|
+| The host sees connection metadata | Vercel serves the files, so their access logs record your IP address, user agent, and the time you loaded the page — as with any website. They never see your log's **contents**, but they do see that a request happened. |
+| Your employer's network sees the visit | If you use a hosted copy from a corporate machine, your IT proxy records that you visited it. The log doesn't leave, but *the visit* is visible — and at some manufacturers that alone is policy-relevant. |
+| You now trust the deployment, not just the source | Running from source, you build the bundle yourself. On a hosted copy you are trusting that the deployed JavaScript matches the public repository. |
+
+**What is stronger when hosted:** the CSP in §1 is delivered as an HTTP response header, so
+it applies to the hosted build and *not* to the local dev server. The deployed copy is, in
+that one respect, more locked down than a dev machine.
+
+**Analytics are deliberately not enabled.** Vercel offers Web Analytics and Speed
+Insights; adding either would inject a tracking script and start collecting visitor data.
+Neither is installed, and neither should be.
+
+### If your logs are confidential, self-host
+
+The mitigations for all three rows above are the same, and they take about a minute:
+
+```bash
+git clone https://github.com/aravindak21/aaos-logcat-analyzer
+cd aaos-logcat-analyzer && npm install && npm run build
+# serve dist/ from your own machine or an internal server
+npx serve dist
+```
+
+Now there is no third-party host, no external DNS lookup, no access log anywhere but your
+own — and you are running a bundle you built from source you can read. After the page has
+loaded, it needs no internet connection at all unless you use the AI layer.
+
+**For work with real vehicle logs, this is the recommended way to use the tool.** The
+public deployment exists so people can try it without installing anything.
+
+---
+
+## 5. What is stored on your machine
 
 | Item | Where | Cleared by |
 |---|---|---|
@@ -139,17 +214,20 @@ Nothing else. No cookies, no IndexedDB, no service worker cache.
 
 ---
 
-## 5. Summary
+## 6. Summary
 
 | Concern | Protection | Strength |
 |---|---|---|
-| Log leaving your machine | No server exists | **Architectural** — verifiable, not a promise |
+| Log leaving your machine | No server exists to send it to | **Architectural** — verifiable, not a promise |
+| A dependency trying to exfiltrate | CSP `connect-src` allows only Anthropic | **Browser-enforced**, not code-review-based |
 | Personal data in exports/screenshots | Redaction, on by default | Good, pattern-based |
 | Commercial data in exports/screenshots | Redaction does not target this | **Review before sharing** |
 | Anything at all reaching a third party | AI layer off by default | **Your choice, per run** |
 | Commercial data via the AI layer | Not masked | **Leave the AI layer off** if policy requires |
+| A host seeing that you visited | Inherent to any website | **Self-host** (§4) if this matters |
 
-The honest one-line version: *the analysis is completely private by construction; the
-optional AI narrative is the only thing that transmits anything, it shows you what it
-would send before it sends it, and you should leave it off if your build internals can't
-go to a third party.*
+The honest one-line version: *the analysis is private by construction and the browser
+enforces it; the optional AI narrative is the only thing that transmits anything, it
+shows you exactly what it would send before it sends it, and if your build internals
+can't go to a third party you should leave it off — or self-host and never think about
+it again.*
